@@ -117,14 +117,14 @@ body{
 -o-user-select: none;
 user-select: none;
 }
-</style><script type=”text/JavaScript”>
+</style><script type="text/JavaScript">
 function killCopy(e){
 return false
 }
 function reEnable(){
 return true
 }
-document.onselectstart=new Function (“return false”)
+document.onselectstart=new Function ("return false")
 if (window.sidebar){
 document.onmousedown=killCopy
 document.onclick=reEnable
@@ -419,6 +419,7 @@ document.onclick=reEnable
 
 <script>
 let localUsersCache = {};
+let globalExamsAnswersCache = {}; // Lưu trữ bộ đệm đáp án đúng của các đề thi
 let isModelsLoaded = false;
 
 window.onload = function() {
@@ -485,90 +486,112 @@ document.addEventListener('DOMContentLoaded', () => {
     loadRealtimeUsers();
 });
 
+// THAY ĐỔI: Tải trước cấu trúc đáp án từ đường dẫn exams/{examId}/questions/{qId}/correctAnswer
 function loadRealtimeUsers() {
-    database.ref('users').on('value', (snapshot) => {
-        const users = snapshot.val();
-        localUsersCache = users || {};
-        const tbody = document.getElementById('userTableBody');
-        if (!tbody) return;
+    database.ref('exams').once('value').then((examsSnapshot) => {
+        const examsData = examsSnapshot.val() || {};
+        globalExamsAnswersCache = {};
         
-        tbody.innerHTML = '';
-        let totalCount = 0;
+        // Trích xuất map đáp án đúng: globalExamsAnswersCache[examId][qKey] = correctAnswer
+        Object.keys(examsData).forEach(examId => {
+            globalExamsAnswersCache[examId] = {};
+            if (examsData[examId].questions && typeof examsData[examId].questions === 'object') {
+                Object.keys(examsData[examId].questions).forEach(qId => {
+                    const qData = examsData[examId].questions[qId];
+                    if (qData && qData.correctAnswer !== undefined) {
+                        globalExamsAnswersCache[examId][qId] = String(qData.correctAnswer).trim();
+                    }
+                });
+            }
+        });
 
-        if (!users || Object.keys(users).length === 0) {
-            tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">Hệ thống chưa ghi nhận tài khoản thí sinh nào.</td></tr>`;
-            document.getElementById('totalUsersCount').innerText = 0;
-            return;
-        }
-
-        for (let username in users) {
-            const user = users[username];
-            if(user.role === 'admin') continue;
-
-            totalCount++;
-            const isLocked = user.isLocked || false;
-            const currentExamStatus = user.examStatus || "Chưa bắt đầu";
+        // Lắng nghe dữ liệu người dùng realtime sau khi có cache đáp án gốc
+        database.ref('users').on('value', (snapshot) => {
+            const users = snapshot.val();
+            localUsersCache = users || {};
+            const tbody = document.getElementById('userTableBody');
+            if (!tbody) return;
             
-            let statusBadge = `<span class="badge bg-success badge-status">✅ Hoạt động</span>`;
-            if (isLocked) {
-                statusBadge = `<span class="badge bg-danger badge-status">🔒 Bị khóa</span>`;
+            tbody.innerHTML = '';
+            let totalCount = 0;
+
+            if (!users || Object.keys(users).length === 0) {
+                tbody.innerHTML = `<tr><td colspan="9" class="text-center py-4 text-muted">Hệ thống chưa ghi nhận tài khoản thí sinh nào.</td></tr>`;
+                document.getElementById('totalUsersCount').innerText = 0;
+                return;
             }
 
-            let examBadge = `<span class="badge bg-secondary">Chưa bắt đầu</span>`;
-            if (currentExamStatus === 'Đang làm bài') {
-                examBadge = `<span class="badge bg-warning text-dark animate-pulse">🟡 Đang làm bài</span>`;
-            } else if (currentExamStatus === 'Đã nộp bài' || currentExamStatus === 'Đã nộp bài thi') {
-                let completedExamsList = [];
+            for (let username in users) {
+                const user = users[username];
+                if(user.role === 'admin') continue;
+
+                totalCount++;
+                const isLocked = user.isLocked || false;
+                const currentExamStatus = user.examStatus || "Chưa bắt đầu";
                 
-                if (user.assignedExams) {
-                    Object.keys(user.assignedExams).forEach(examId => {
-                        const examDetails = user.assignedExams[examId];
-                        if (examDetails && (examDetails.submitTime !== undefined || examDetails.status === "Đã hoàn thành")) {
-                            completedExamsList.push(examId.toUpperCase());
-                        }
-                    });
+                let statusBadge = `<span class="badge bg-success badge-status">✅ Hoạt động</span>`;
+                if (isLocked) {
+                    statusBadge = `<span class="badge bg-danger badge-status">🔒 Bị khóa</span>`;
                 }
-                const examNamesStr = completedExamsList.length > 0 ? ` (${completedExamsList.join(', ')})` : ' (Chưa có dữ liệu)';
-                examBadge = `<span class="badge bg-success">🟢 Đã nộp bài${examNamesStr}</span>`;
+
+                let examBadge = `<span class="badge bg-secondary">Chưa bắt đầu</span>`;
+                if (currentExamStatus === 'Đang làm bài') {
+                    examBadge = `<span class="badge bg-warning text-dark animate-pulse">🟡 Đang làm bài</span>`;
+                } else if (currentExamStatus === 'Đã nộp bài' || currentExamStatus === 'Đã nộp bài thi') {
+                    let completedExamsList = [];
+                    
+                    if (user.assignedExams) {
+                        Object.keys(user.assignedExams).forEach(examId => {
+                            const examDetails = user.assignedExams[examId];
+                            if (examDetails && (examDetails.submitTime !== undefined || examDetails.status === "Đã hoàn thành")) {
+                                completedExamsList.push(examId.toUpperCase());
+                            }
+                        });
+                    }
+                    const examNamesStr = completedExamsList.length > 0 ? ` (${completedExamsList.join(', ')})` : ' (Chưa có dữ liệu)';
+                    examBadge = `<span class="badge bg-success">🟢 Đã nộp bài${examNamesStr}</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.setAttribute('data-username', username);
+                tr.setAttribute('data-searchable', `${user.name} ${user.email} ${user.sbd}`.toLowerCase());
+                tr.setAttribute('data-status', isLocked ? 'locked' : 'active');
+                tr.setAttribute('data-exam', currentExamStatus);
+
+                tr.innerHTML = `
+                    <td><span class="badge bg-dark px-2 py-1 fs-6">${user.sbd || '---'}</span></td>
+                    <td><div class="fw-bold text-primary">${user.name || 'N/A'}</div></td>
+                    <td><small class="text-muted">${user.email || '---'}</small></td>
+                    <td><strong>${user.class || '---'}</strong></td>
+                    <td>${user.birthday || '---'}</td>
+                    <td><span class="badge bg-light text-dark border">${user.age || '---'}</span></td>
+                    <td>${statusBadge}</td>
+                    <td>${examBadge}</td>
+                    <td class="text-center">
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary" onclick="openStatusModal('${username}')">
+                                <i class="bi bi-eye"></i> Kiểm tra
+                            </button>
+                            <button class="btn btn-outline-success" onclick="openPublishModal('${username}')">
+                                <i class="bi bi-check-circle"></i> Công báo
+                            </button>
+                            <button class="btn btn-sm btn-info" onclick="openGiaoDeModal('${username}')">
+                                Giao đề
+                            </button>
+                            ${isLocked ? 
+                                `<button class="btn btn-success" onclick="askConfirmUnlock('${username}', '${user.name}')">Mở khóa</button>` : 
+                                `<button class="btn btn-danger" onclick="openLockModal('${username}', '${user.name}', '${user.sbd}')">Khóa</button>`
+                            }
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
             }
-
-            const tr = document.createElement('tr');
-            tr.setAttribute('data-username', username);
-            tr.setAttribute('data-searchable', `${user.name} ${user.email} ${user.sbd}`.toLowerCase());
-            tr.setAttribute('data-status', isLocked ? 'locked' : 'active');
-            tr.setAttribute('data-exam', currentExamStatus);
-
-            tr.innerHTML = `
-                <td><span class="badge bg-dark px-2 py-1 fs-6">${user.sbd || '---'}</span></td>
-                <td><div class="fw-bold text-primary">${user.name || 'N/A'}</div></td>
-                <td><small class="text-muted">${user.email || '---'}</small></td>
-                <td><strong>${user.class || '---'}</strong></td>
-                <td>${user.birthday || '---'}</td>
-                <td><span class="badge bg-light text-dark border">${user.age || '---'}</span></td>
-                <td>${statusBadge}</td>
-                <td>${examBadge}</td>
-                <td class="text-center">
-                    <div class="btn-group btn-group-sm">
-                        <button class="btn btn-outline-primary" onclick="openStatusModal('${username}')">
-                            <i class="bi bi-eye"></i> Kiểm tra
-                        </button>
-                        <button class="btn btn-outline-success" onclick="openPublishModal('${username}')">
-                            <i class="bi bi-check-circle"></i> Công báo
-                        </button>
-                        <button class="btn btn-sm btn-info" onclick="openGiaoDeModal('${user.username}')">
-                            Giao đề
-                        </button>
-                        ${isLocked ? 
-                            `<button class="btn btn-success" onclick="askConfirmUnlock('${username}', '${user.name}')">Mở khóa</button>` : 
-                            `<button class="btn btn-danger" onclick="openLockModal('${username}', '${user.name}', '${user.sbd}')">Khóa</button>`
-                        }
-                    </div>
-                </td>
-            `;
-            tbody.appendChild(tr);
-        }
-        document.getElementById('totalUsersCount').innerText = totalCount;
-        filterUserTable();
+            document.getElementById('totalUsersCount').innerText = totalCount;
+            filterUserTable();
+        });
+    }).catch(err => {
+        console.error("Lỗi lấy dữ liệu đáp án gốc từ bảng exams: ", err);
     });
 }
 
@@ -630,7 +653,7 @@ function askConfirmUnlock(username, fullName) {
     new bootstrap.Modal(document.getElementById('confirmUnlockModal')).show();
 }
 
-// BẢN FIX TOÀN DIỆN CHO CÂU HỎI TỰ LUẬN ĐOẠN VĂN
+// THAY ĐỔI: Chỉnh sửa hàm xử lý và tô màu trực quan phần so sánh đáp án thí sinh với đáp án gốc
 function openStatusModal(username) {
     const user = localUsersCache[username];
     const container = document.getElementById('statusDetailsContent');
@@ -677,15 +700,11 @@ function openStatusModal(username) {
             index++;
             
             let answersContentHtml = '';
-            
-            // GIẢI PHÁP AN TOÀN TUYỆT ĐỐI KHÔNG LO LỖI NULL/UNDEFINED OBJECT
             let rawAnswers = {};
             if (exam) {
-                // Lấy từ selectedAnswers nếu có
                 if (exam.selectedAnswers && typeof exam.selectedAnswers === 'object') {
                     rawAnswers = Object.assign({}, exam.selectedAnswers);
                 }
-                // Gom thêm các key q_ ở tầng gốc nếu có
                 Object.keys(exam).forEach(key => {
                     if (key.toLowerCase().trim().startsWith('q_')) {
                         rawAnswers[key] = exam[key];
@@ -693,7 +712,6 @@ function openStatusModal(username) {
                 });
             }
 
-            // Lọc danh sách key bắt đầu bằng q_ và sắp xếp theo thứ tự số tăng dần (q_1, q_2, q_10...)
             const questionKeys = Object.keys(rawAnswers)
                 .filter(k => k.toLowerCase().trim().startsWith('q_'))
                 .sort((a, b) => {
@@ -705,35 +723,90 @@ function openStatusModal(username) {
             if (questionKeys.length > 0) {
                 let questionsListHtml = '<div class="list-group shadow-sm rounded border">';
                 
+                // Lấy danh sách đáp án gốc đã cache của đề thi này
+                const currentExamAnswers = globalExamsAnswersCache[examId] || {};
+                
                 questionKeys.forEach(qKey => {
                     const studentAns = String(rawAnswers[qKey] || '').trim();
+                    const correctAns = String(currentExamAnswers[qKey] || '').trim();
                     
-                    // Lấy ra số thứ tự của câu hỏi để hiển thị (Ví dụ: "q_5" -> "5")
+                    // Chuẩn hóa chuỗi viết thường để so sánh không phân biệt khoảng trắng dư thừa
+                    const isCorrect = studentAns.toLowerCase().replace(/\s+/g, ' ') === correctAns.toLowerCase().replace(/\s+/g, ' ');
+
                     let displayQuestionNum = qKey.replace(/[^0-9]/g, '');
                     if (!displayQuestionNum) displayQuestionNum = qKey;
 
-                    // Nhận diện câu Trắc nghiệm: Độ dài bằng 1 và nằm trong khoảng từ A đến D
+                    // Nhận diện câu trắc nghiệm thông thường (độ dài bằng 1 ký tự A, B, C, D)
                     const isTracNghiem = studentAns.length === 1 && /^[A-D]$/i.test(studentAns);
 
                     if (!isTracNghiem) {
-                        // GIAO DIỆN KHỐI TỰ LUẬN CHUẨN (Hỗ trợ xuống dòng, bọc chữ an toàn)
+                        // === KHỐI HIỂN THỊ TỰ LUẬN ===
+                        let borderStyle = isCorrect ? 'border-left: 5px solid #198754 !important;' : 'border-left: 5px solid #dc3545 !important;';
+                        let studentBg = isCorrect ? '#e8f5e9' : '#f8d7da';
+                        let studentText = isCorrect ? '#146c43' : '#b02a37';
+                        
+                        let statusText = isCorrect 
+                            ? `<span class="badge bg-success ms-1" style="font-size:0.75rem;"><i class="bi bi-check-lg"></i> Đúng</span>`
+                            : `<span class="badge bg-danger ms-1" style="font-size:0.75rem;"><i class="bi bi-x-lg"></i> Sai</span>`;
+
+                        let blockContent = `
+                            <div class="p-3 border rounded text-dark mb-2 shadow-inner" style="word-break: break-word; font-size: 0.95rem; line-height: 1.6; ${borderStyle} background-color: ${studentBg}; color: ${studentText} !important;">
+                                <strong>Đáp án thí sinh chọn:</strong><br>
+                                ${studentAns ? studentAns : `<i class="text-muted">Thí sinh để trống bài làm.</i>`}
+                            </div>
+                        `;
+
+                        // Nếu sai, hiển thị thêm khối đáp án gốc màu xanh lá bên dưới bài làm của thí sinh
+                        if (!isCorrect) {
+                            blockContent += `
+                                <div class="p-3 border rounded text-dark shadow-sm" style="word-break: break-word; font-size: 0.95rem; line-height: 1.6; border-left: 5px solid #198754 !important; background-color: #e8f5e9; color: #146c43 !important;">
+                                    <strong>Đáp án của bài thi:</strong><br>
+                                    ${correctAns ? correctAns : `<i class="text-muted">Hệ thống chưa thiết lập đáp án mẫu.</i>`}
+                                </div>
+                            `;
+                        }
+
                         questionsListHtml += `
                             <div class="list-group-item p-3 bg-light text-start border-bottom">
                                 <div class="mb-2">
                                     <span class="text-dark fw-bold">
-                                        <i class="bi bi-pencil-square text-warning me-2"></i>Câu ${displayQuestionNum} <span class="badge ms-1 fw-normal text-warning border border-warning" style="font-size:0.75rem; background-color: #fff3cd;">Tự luận</span>
+                                        <i class="bi bi-pencil-square text-warning me-2"></i>Câu ${displayQuestionNum} 
+                                        <span class="badge bg-light text-dark border ms-1 fw-normal" style="font-size:0.75rem">Tự luận</span>
+                                        ${statusText}
                                     </span>
                                 </div>
-                                <div class="p-3 bg-white border rounded text-dark shadow-sm" style="white-space: pre-wrap; word-break: break-word; min-height: 50px; font-size: 0.95rem; line-height: 1.6; border-left: 4px solid #ffc107 !important;">
-                                    ${studentAns ? studentAns : `<i class="text-muted">Thí sinh bỏ trống, không nhập nội dung câu trả lời.</i>`}
-                                </div>
+                                ${blockContent}
                             </div>`;
                     } else {
-                        // GIAO DIỆN CÂU TRẮC NGHIỆM
+                        // === KHỐI HIỂN THỊ TRẮC NGHIỆM ===
+                        let badgeColor = isCorrect ? 'bg-success' : 'bg-danger';
+                        
+                        let answersBlock = `
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small">Đáp án thí sinh chọn:</span>
+                                <span class="badge ${badgeColor} fs-6 px-3 py-2 rounded-pill shadow-sm">${studentAns.toUpperCase()}</span>
+                            </div>
+                        `;
+
+                        if (!isCorrect) {
+                            answersBlock += `
+                                <div class="d-flex align-items-center gap-2 mt-2">
+                                    <span class="text-muted small">Đáp án của bài thi:</span>
+                                    <span class="badge bg-success fs-6 px-3 py-2 rounded-pill shadow-sm">${correctAns.toUpperCase() || 'N/A'}</span>
+                                </div>
+                            `;
+                        }
+
                         questionsListHtml += `
                             <div class="list-group-item d-flex justify-content-between align-items-center py-3 text-start border-bottom bg-white">
-                                <span><i class="bi bi-check-circle text-success me-2"></i><strong>Câu ${displayQuestionNum}</strong> <span class="badge bg-light text-dark border ms-1 fw-normal" style="font-size:0.75rem">Trắc nghiệm</span></span>
-                                <span class="badge bg-primary fs-6 px-3 py-2 rounded-pill shadow-sm">${studentAns.toUpperCase()}</span>
+                                <span>
+                                    <i class="bi ${isCorrect ? 'bi-check-circle-fill text-success' : 'bi-x-circle-fill text-danger'} me-2"></i>
+                                    <strong>Câu ${displayQuestionNum}</strong> 
+                                    <span class="badge bg-light text-dark border ms-1 fw-normal" style="font-size:0.75rem">Trắc nghiệm</span>
+                                </span>
+                                <div class="text-end">
+                                    ${answersBlock}
+                                </div>
                             </div>`;
                     }
                 });
@@ -761,8 +834,7 @@ function openStatusModal(username) {
                     </h2>
                     <div id="collapse_${examId}" class="accordion-collapse collapse ${index === 1 ? 'show' : ''}" data-bs-parent="#examsAccordion">
                         <div class="accordion-body bg-white">
-                            <div class="row g-3">
-                                <div class="col-md-6 border-end">
+                                <div class="col border-end">
                                     <h6 class="fw-bold text-secondary mb-2"><i class="bi bi-square"></i> Tổng quan kết quả</h6>
                                     <p class="mb-1"><strong>Trạng thái:</strong> <span class="badge ${isDone ? 'bg-success' : 'bg-secondary'}">${isDone ? 'Đã nộp bài' : 'Chưa thực hiện'}</span></p>
                                     <p class="mb-1"><strong>Nộp bài lúc:</strong> <span class="text-muted">${exam.submitTime || '---'}</span></p>
@@ -774,11 +846,6 @@ function openStatusModal(username) {
                                         <h6 class="fw-bold text-primary mb-3"><i class="bi bi-pencil-square"></i> Chi tiết bài làm thực tế của thí sinh</h6>
                                         ${answersContentHtml}
                                     </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <h6 class="fw-bold text-danger mb-2"><i class="bi bi-shield-exclamation"></i> Chi tiết vi phạm từ AI & Hệ thống</h6>
-                                    ${globalLogsHtml}
-                                </div>
                             </div>
                         </div>
                     </div>
@@ -992,14 +1059,11 @@ function showToast(message, type = 'success') {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-        // Kiểm tra quyền ngay lập tức
         if (checkAdminAccess()) {
-            // Nếu là admin thì mới chạy tiếp các hàm load dữ liệu khác
             renderUserList(); 
         }
     });
 
-    // 1. Logic tự động hiển thị nút (Thêm/Đổi mật khẩu)
 firebase.auth().onAuthStateChanged(user => {
     if (user) {
         const btn = document.getElementById('btnManagePassword');
@@ -1017,7 +1081,6 @@ firebase.auth().onAuthStateChanged(user => {
     }
 });
 
-// 2. Logic xử lý mật khẩu
 function processPasswordLogic() {
     const user = firebase.auth().currentUser;
     const newPass = document.getElementById('adminNewPassword').value;
@@ -1039,13 +1102,10 @@ function processPasswordLogic() {
     }
 }
 
-// 3. Logic hiển thị danh sách vi phạm chi tiết
-// Thay thế hàm hiển thị cũ bằng hàm này
 function showStatusDetails(userEmail) {
     const username = userEmail.replace(/[.@]/g, '_');
     firebase.database().ref(`users/${username}/violationLogs`).once('value').then(snap => {
         const list = snap.val() || [];
-        // Giả sử modal cũ của bạn có id="statusDetailsContent"
         document.getElementById('statusDetailsContent').innerHTML = list.length > 0 ? 
             list.map((v, i) => `<li>Lần ${i+1}: ${v.reason} lúc ${v.time}</li>`).join('') : 
             "Không có vi phạm nào.";
