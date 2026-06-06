@@ -25,72 +25,96 @@
             display: block;
         }
     </style>
-        <script language="JavaScript">
+    <script language="JavaScript">
     window.onload = function() {
         document.addEventListener("contextmenu", function(e) {
             e.preventDefault();
         }, false);
         document.addEventListener("keydown", function(e) {
-            //document.onkeydown = function(e) {
-            // "I" key
-            if (e.ctrlKey && e.shiftKey && e.keyCode == 73) {
-                disabledEvent(e);
-            }
-            // "J" key
-            if (e.ctrlKey && e.shiftKey && e.keyCode == 74) {
-                disabledEvent(e);
-            }
-            // "S" key + macOS
-            if (e.keyCode == 83 && (navigator.platform.match("Mac") ? e.metaKey : e.ctrlKey)) {
-                disabledEvent(e);
-            }
-            // "U" key
-            if (e.ctrlKey && e.keyCode == 85) {
-                disabledEvent(e);
-            }
-            // "F12" key
-            if (event.keyCode == 123) {
-                disabledEvent(e);
-            }
+            if (e.ctrlKey && e.shiftKey && e.keyCode == 73) disabledEvent(e);
+            if (e.ctrlKey && e.shiftKey && e.keyCode == 74) disabledEvent(e);
+            if (e.keyCode == 83 && (navigator.platform.match("Mac") ? e.metaKey : e.ctrlKey)) disabledEvent(e);
+            if (e.ctrlKey && e.keyCode == 85) disabledEvent(e);
+            if (e.keyCode == 123) disabledEvent(e);
         }, false);
  
         function disabledEvent(e) {
-            if (e.stopPropagation) {
-                e.stopPropagation();
-            } else if (window.event) {
-                window.event.cancelBubble = true;
-            }
+            if (e.stopPropagation) e.stopPropagation();
+            else if (window.event) window.event.cancelBubble = true;
             e.preventDefault();
             return false;
         }
     };
-</script>
-<style>
-body{
--webkit-touch-callout: none;
--webkit-user-select: none;
--moz-user-select: none;
--ms-user-select: none;
--o-user-select: none;
-user-select: none;
-}
-</style><script type=”text/JavaScript”>
-function killCopy(e){
-return false
-}
-function reEnable(){
-return true
-}
-document.onselectstart=new Function (“return false”)
-if (window.sidebar){
-document.onmousedown=killCopy
-document.onclick=reEnable
-}
-</script>
+    </script>
+    <style>
+    body {
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        -moz-user-select: none;
+        -ms-user-select: none;
+        -o-user-select: none;
+        user-select: none;
+    }
+    </style>
+    <script type="text/JavaScript">
+    function killCopy(e){ return false }
+    function reEnable(){ return true }
+    document.onselectstart=new Function ("return false")
+    if (window.sidebar){
+        document.onmousedown=killCopy
+        document.onclick=reEnable
+    }
+    </script>
 </head>
 <body class="bg-light">
 
 <div id="toastContainer"></div>
+
+<div class="modal fade" id="rulesModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="rulesModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="rulesModalLabel"><i class="bi bi-exclamation-triangle-fill me-2"></i>Quy chế & Điều khoản phòng thi</h5>
+      </div>
+      <div class="modal-body">
+        <p>Để đảm bảo tính minh bạch và công bằng, thí sinh vui lòng tuân thủ các quy tắc sau:</p>
+        <ul class="small text-muted">
+            <li>Hệ thống sẽ tự động bật chế độ <strong>Toàn màn hình (Full-screen)</strong> khi bắt đầu.</li>
+            <li>Không được phép thoát khỏi chế độ Toàn màn hình, chuyển tab hoặc chuyển đổi cửa sổ ứng dụng khác.</li>
+            <li>Mọi hành vi thoát màn hình thi sẽ bị hệ thống ghi nhận vi phạm và gửi báo cáo về hội đồng thi.</li>
+            <li>Thời gian làm bài chỉ được tính sau khi bạn bấm xác nhận bên dưới.</li>
+        </ul>
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="agreeCheckbox" onchange="document.getElementById('startExamConfirmBtn').disabled = !this.checked">
+          <label class="form-check-label fw-bold text-danger small" for="agreeCheckbox">
+            Tôi đã đọc kỹ, hiểu rõ và cam kết tuân thủ nghiêm túc quy chế thi.
+          </label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+        <button type="button" id="startExamConfirmBtn" class="btn btn-success" disabled onclick="confirmAndLaunchExam()">Tôi đồng ý và bắt đầu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="fullscreenWarningModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="fullscreenWarningLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-danger border-3">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title" id="fullscreenWarningLabel"><i class="bi bi-fullscreen-exit me-2"></i>CẢNH BÁO VI PHẠM TOÀN MÀN HÌNH</h5>
+      </div>
+      <div class="modal-body text-center py-4">
+        <p class="text-danger fw-bold fs-5">Bạn vừa thoát khỏi chế độ Toàn màn hình!</p>
+        <p class="text-muted small">Hành vi này đã được hệ thống ghi nhận. Vui lòng bấm nút bên dưới để khôi phục lại chế độ toàn màn hình và tiếp tục làm bài.</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-danger btn-lg fw-bold px-4" onclick="reEnableFullscreen()"><i class="bi bi-fullscreen me-2"></i>Bật lại toàn màn hình</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
   <div class="container-fluid">
@@ -150,11 +174,17 @@ let isExamInProgress = false;
 let screenViolationCount = 0;
 let examTimerInterval = null;
 
-// Quản lý phân trang đề thi
 let currentPageIndex = 0;
 let totalPagesCount = 0;
 
+let pendingExamId = null; 
+let rulesModalObj = null;
+let warningModalObj = null;
+
 document.addEventListener('DOMContentLoaded', () => {
+    rulesModalObj = new bootstrap.Modal(document.getElementById('rulesModal'));
+    warningModalObj = new bootstrap.Modal(document.getElementById('fullscreenWarningModal'));
+
     const currentUser = JSON.parse(localStorage.getItem('currentUser'));
     if (!currentUser) {
         window.location.replace('index.html');
@@ -168,6 +198,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('welcomeMessage').innerText = `Thí sinh: ${currentUser.name}`;
     checkRunningExamState();
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
 });
 
 async function checkRunningExamState() {
@@ -198,6 +233,9 @@ async function checkRunningExamState() {
 
                 renderQuestions(activeExam.questions);
                 
+                // Khôi phục đáp án đã chọn lưu trong localStorage trước đó (nếu có)
+                restoreSavedAnswers();
+                
                 startScreenWindowTracker();
 
                 const startTimeMs = parseInt(savedStartTime);
@@ -212,6 +250,7 @@ async function checkRunningExamState() {
                     submitExam();
                 } else {
                     resumeExamTimer(remainingSeconds);
+                    setTimeout(() => { if(!document.fullscreenElement) warningModalObj.show(); }, 1000);
                 }
                 return;
             }
@@ -243,7 +282,7 @@ async function renderAssignedExams() {
             const globalExamData = globalExamSnapshot.val();
             if (!globalExamData) continue; 
 
-            let btnHtml = hasDone ? `<span class="badge bg-danger mt-2 p-2 d-inline-block">Đã hoàn thành</span>` : `<button class="btn btn-sm btn-primary mt-2" onclick="startExam('${examId}')">Bắt đầu làm bài</button>`;
+            let btnHtml = hasDone ? `<span class="badge bg-danger mt-2 p-2 d-inline-block">Đã hoàn thành</span>` : `<button class="btn btn-sm btn-primary mt-2" onclick="triggerStartExam('${examId}')">Bắt đầu làm bài</button>`;
 
             container.insertAdjacentHTML('beforeend', `
                 <div class="list-group-item list-group-item-action p-3 mb-2 border rounded">
@@ -257,6 +296,31 @@ async function renderAssignedExams() {
         }
     } catch (error) {
         container.innerHTML = '<div class="text-center p-3 text-danger">Lỗi kết nối dữ liệu!</div>';
+    }
+}
+
+function triggerStartExam(examId) {
+    pendingExamId = examId;
+    document.getElementById('agreeCheckbox').checked = false;
+    document.getElementById('startExamConfirmBtn').disabled = true;
+    rulesModalObj.show();
+}
+
+async function confirmAndLaunchExam() {
+    rulesModalObj.hide();
+    
+    try {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) { await elem.requestFullscreen(); }
+        else if (elem.webkitRequestFullscreen) { await elem.webkitRequestFullscreen(); }
+        else if (elem.msRequestFullscreen) { await elem.msRequestFullscreen(); }
+    } catch (err) {
+        console.warn("Không thể tự động kích hoạt Fullscreen: ", err);
+    }
+
+    if (pendingExamId) {
+        await startExam(pendingExamId);
+        pendingExamId = null;
     }
 }
 
@@ -288,12 +352,36 @@ async function startExam(examId) {
             document.getElementById('cameraMonitorBox').style.display = 'none';
         } else {
             renderQuestions(activeExam.questions);
+            
+            // Xóa bộ nhớ nháp cũ nếu bắt đầu một bài thi mới tinh
+            localStorage.removeItem('savedExamAnswers');
+            
             startScreenWindowTracker();
             initExamTimer(activeExam.time, examId);
             document.getElementById('cameraMonitorBox').style.display = 'block';
         }
     } catch (error) {
         showToast("Lỗi: " + error.message, "danger");
+    }
+}
+
+function handleFullscreenChange() {
+    const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement;
+    if (isExamInProgress && !isFullscreen) {
+        processViolationCommit("Thí sinh thoát chế độ toàn màn hình (Fullscreen)");
+        warningModalObj.show();
+    }
+}
+
+async function reEnableFullscreen() {
+    try {
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) { await elem.requestFullscreen(); }
+        else if (elem.webkitRequestFullscreen) { await elem.webkitRequestFullscreen(); }
+        else if (elem.msRequestFullscreen) { await elem.msRequestFullscreen(); }
+        warningModalObj.hide();
+    } catch (err) {
+        showToast("Không thể bật toàn màn hình, vui lòng thử lại!", "danger");
     }
 }
 
@@ -333,6 +421,7 @@ function clearRunningExamStorage() {
     localStorage.removeItem('runningExamId');
     localStorage.removeItem('runningExamStartTime');
     localStorage.removeItem('runningExamDuration');
+    localStorage.removeItem('savedExamAnswers'); // Xóa sạch dữ liệu đáp án tạm thời sau khi nộp
 }
 
 function startScreenWindowTracker() {
@@ -347,6 +436,10 @@ function stopScreenWindowTracker() {
     window.removeEventListener('blur', handleBlurViolation);
     document.getElementById('cameraMonitorBox').style.display = 'none';
     if (examTimerInterval) clearInterval(examTimerInterval);
+    
+    if (document.fullscreenElement) {
+        document.exitFullscreen().catch(err => console.log(err));
+    }
 }
 
 function handleVisibilityViolation() { if (document.visibilityState === 'hidden' && isExamInProgress) processViolationCommit("Thí sinh rời khỏi tab"); }
@@ -374,6 +467,50 @@ async function processViolationCommit(reason) {
     }
 }
 
+// Lắng nghe sự kiện để lưu đáp án vào LocalStorage ngay khi thí sinh thao tác
+function saveCurrentAnswersToStorage() {
+    let currentAnswers = {};
+    
+    // Lưu các câu trắc nghiệm
+    document.querySelectorAll('#questionsContainer input[type="radio"]:checked').forEach(elem => {
+        currentAnswers[elem.name] = elem.value;
+    });
+
+    // Lưu các câu tự luận
+    document.querySelectorAll('#questionsContainer .essay-answer-input').forEach(elem => {
+        currentAnswers[elem.name] = elem.value.trim();
+    });
+
+    localStorage.setItem('savedExamAnswers', JSON.stringify(currentAnswers));
+}
+
+// Khôi phục lại đáp án từ LocalStorage lên giao diện
+function restoreSavedAnswers() {
+    const savedData = localStorage.getItem('savedExamAnswers');
+    if (!savedData) return;
+
+    try {
+        const answers = JSON.parse(savedData);
+        Object.keys(answers).forEach(qId => {
+            const val = answers[qId];
+            
+            // Tìm và tích lại radio trắc nghiệm
+            const radioElem = document.getElementById(`${qId}_${val}`);
+            if (radioElem) {
+                radioElem.checked = true;
+            }
+
+            // Tìm và điền lại textarea tự luận
+            const textareaElem = document.querySelector(`textarea[name="${qId}"]`);
+            if (textareaElem) {
+                textareaElem.value = val;
+            }
+        });
+    } catch (e) {
+        console.error("Lỗi khôi phục đáp án:", e);
+    }
+}
+
 function renderQuestions(questions) {
     const container = document.getElementById('questionsContainer');
     container.innerHTML = '';
@@ -390,7 +527,6 @@ function renderQuestions(questions) {
         const question = questions[qId];
         const qType = question.type || 'trac_nghiem';
 
-        // Gặp khối PHẦN (SECTION) -> Chắc chắn thực hiện ngắt trang
         if (qType === 'phan_muc') {
             if (currentPageHtml.trim() !== '') {
                 pages.push(currentPageHtml);
@@ -400,7 +536,6 @@ function renderQuestions(questions) {
             const hasTitle = question.title && question.title.trim() !== '';
             const hasDesc = question.description && question.description.trim() !== '';
             
-            // Nếu có chữ thì mới hiển thị giao diện banner phần, không thì ẩn hoàn toàn giống Google Forms
             if (hasTitle || hasDesc) {
                 currentPageHtml += `
                     <div class="card p-3 mb-4 bg-dark text-white shadow-sm border-0 rounded-3">
@@ -408,10 +543,9 @@ function renderQuestions(questions) {
                         ${hasDesc ? `<p class="mb-0 small text-light opacity-75">${question.description}</p>` : ''}
                     </div>`;
             }
-            return; // Ngăn không cho chạy xuống code xử lý câu hỏi bên dưới
+            return;
         }
 
-        // Xử lý các khối câu hỏi thông thường và đoạn văn
         let answerAreaHtml = '';
         let wrapperClass = 'mb-4 p-3 border-bottom rounded bg-white shadow-sm question-block-wrapper';
 
@@ -425,7 +559,7 @@ function renderQuestions(questions) {
             answerAreaHtml = `
                 <div class="mt-2 w-100">
                     <label class="form-label small fw-semibold text-primary m-0 mb-1 d-block"><i class="bi bi-pencil-square me-1"></i> Nhập câu trả lời tự luận của bạn:</label>
-                    <textarea class="form-control essay-answer-input" name="${qId}" rows="4" placeholder="Gõ nội dung bài làm tự luận tại đây..."></textarea>
+                    <textarea class="form-control essay-answer-input" name="${qId}" rows="4" placeholder="Gõ nội dung bài làm tự luận tại đây..." oninput="saveCurrentAnswersToStorage()"></textarea>
                 </div>`;
         } else {
             let optionsHtml = '';
@@ -433,7 +567,7 @@ function renderQuestions(questions) {
                 Object.keys(question.options).forEach(optKey => {
                     optionsHtml += `
                         <div class="form-check my-2">
-                            <input class="form-check-input" type="radio" name="${qId}" value="${optKey}" id="${qId}_${optKey}">
+                            <input class="form-check-input" type="radio" name="${qId}" value="${optKey}" id="${qId}_${optKey}" onchange="saveCurrentAnswersToStorage()">
                             <label class="form-check-label ps-1" for="${qId}_${optKey}">${optKey}. ${question.options[optKey]}</label>
                         </div>`;
                 });
@@ -444,7 +578,7 @@ function renderQuestions(questions) {
         let questionHeaderHtml = '';
         if (qType !== 'doan_van') {
             questionHeaderHtml = `<div class="fw-bold question-title-text mb-2 text-dark" style="font-size: 1.05rem;">Câu ${visibleQuestionIndex}: ${question.title}</div>`;
-            visibleQuestionIndex++; // Chỉ tăng số thứ tự câu đối với trắc nghiệm / tự luận
+            visibleQuestionIndex++;
         }
 
         currentPageHtml += `
@@ -455,7 +589,6 @@ function renderQuestions(questions) {
         `;
     });
 
-    // Thu thập nốt dữ liệu trang cuối cùng vào mảng trang
     if (currentPageHtml.trim() !== '') {
         pages.push(currentPageHtml);
     }
@@ -463,7 +596,6 @@ function renderQuestions(questions) {
     totalPagesCount = pages.length;
     currentPageIndex = 0;
 
-    // Tiến hành render các trang ra DOM
     pages.forEach((pageContentHtml, index) => {
         container.insertAdjacentHTML('beforeend', `
             <div class="exam-section-page ${index === 0 ? 'active-page' : ''}" id="exam_page_${index}">
@@ -472,7 +604,6 @@ function renderQuestions(questions) {
         `);
     });
 
-    // Cập nhật lại trạng thái hiển thị các nút điều hướng (Quay lại / Tiếp theo / Nộp bài)
     updateNavigationButtons();
 }
 
@@ -480,7 +611,6 @@ function updateNavigationButtons() {
     const btnContainer = document.getElementById('actionBtnContainer');
     if (!btnContainer) return;
     
-    // Đề bài không phân trang/phần
     if (totalPagesCount <= 1) {
         btnContainer.innerHTML = `<button class="btn btn-success w-100 btn-lg fw-bold shadow" onclick="submitExam()">Nộp bài và lưu kết quả</button>`;
         return;
@@ -490,15 +620,12 @@ function updateNavigationButtons() {
     let rightBtnHtml = '';
 
     if (currentPageIndex === 0) {
-        // Trang đầu tiên: Chỉ có nút Tiếp tục
-        leftBtnHtml = `<div></div>`; // Giữ khoảng trống thẩm mỹ Flexbox
+        leftBtnHtml = `<div></div>`; 
         rightBtnHtml = `<button class="btn btn-primary btn-lg px-4 fw-bold shadow-sm" onclick="changePage(1)">Tiếp tục <i class="bi bi-arrow-right-short"></i></button>`;
     } else if (currentPageIndex > 0 && currentPageIndex < totalPagesCount - 1) {
-        // Các trang giữa: Có Quay lại và Tiếp theo
         leftBtnHtml = `<button class="btn btn-secondary btn-lg px-4 fw-bold shadow-sm" onclick="changePage(-1)"><i class="bi bi-arrow-left-short"></i> Quay lại</button>`;
         rightBtnHtml = `<button class="btn btn-primary btn-lg px-4 fw-bold shadow-sm" onclick="changePage(1)">Tiếp theo <i class="bi bi-arrow-right-short"></i></button>`;
     } else if (currentPageIndex === totalPagesCount - 1) {
-        // Trang cuối cùng: Có Quay lại và Nộp bài
         leftBtnHtml = `<button class="btn btn-secondary btn-lg px-4 fw-bold shadow-sm" onclick="changePage(-1)"><i class="bi bi-arrow-left-short"></i> Quay lại</button>`;
         rightBtnHtml = `<button class="btn btn-success btn-lg px-5 fw-bold shadow animate-pulse" onclick="submitExam()"><i class="bi bi-cloud-arrow-up-fill me-1"></i> Nộp bài và lưu kết quả</button>`;
     }
@@ -509,15 +636,10 @@ function updateNavigationButtons() {
 function changePage(direction) {
     const newIndex = currentPageIndex + direction;
     if (newIndex >= 0 && newIndex < totalPagesCount) {
-        // Ẩn trang hiện tại
         document.getElementById(`exam_page_${currentPageIndex}`).classList.remove('active-page');
-        // Cập nhật chỉ mục trang
         currentPageIndex = newIndex;
-        // Hiển thị trang mới
         document.getElementById(`exam_page_${currentPageIndex}`).classList.add('active-page');
-        // Cuộn màn hình lên đầu vùng thi làm bài
         document.getElementById('quizWorkspace').scrollIntoView({ behavior: 'smooth', block: 'start' });
-        // Cập nhật lại thanh điều hướng nút bấm
         updateNavigationButtons();
     }
 }
@@ -570,7 +692,7 @@ async function submitExam() {
 
     try {
         stopScreenWindowTracker(); 
-        clearRunningExamStorage();
+        clearRunningExamStorage(); // Hàm này giờ xóa cả lưu nháp trong localStorage
 
         await database.ref(`users/${username}/assignedExams/${activeExam.id}`).update(resultPayload);
         await database.ref('users/' + username).update({ examStatus: "Đã nộp bài" });
