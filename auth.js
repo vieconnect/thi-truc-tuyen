@@ -1,12 +1,12 @@
 // --- 1. Khởi tạo cấu hình Firebase ---
 const firebaseConfig = {
-  apiKey: "AIzaSyChxMftJKVMw0IHxzIml5QMzSrjLpB93Uo",
-  authDomain: "thi-truc-tuyen-vieedu.firebaseapp.com",
-  databaseURL: "https://thi-truc-tuyen-vieedu-default-rtdb.firebaseio.com",
-  projectId: "thi-truc-tuyen-vieedu",
-  storageBucket: "thi-truc-tuyen-vieedu.firebasestorage.app",
-  messagingSenderId: "910705881844",
-  appId: "1:910705881844:web:8cf9d67e4f3cf53cee24a1"
+  apiKey: "AIzaSyBXGu651Kr6rrA_BsAeChco1jjCiYxvV-w",
+  authDomain: "app-vieedu.firebaseapp.com",
+  databaseURL: "https://app-vieedu-default-rtdb.firebaseio.com",
+  projectId: "app-vieedu",
+  storageBucket: "app-vieedu.firebasestorage.app",
+  messagingSenderId: "635783321190",
+  appId: "1:635783321190:web:ecc988aece44d05628bfa7"
 };
 
 if (!firebase.apps.length) {
